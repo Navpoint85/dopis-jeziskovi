@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Psaní pro Ježíška</title>
+<meta name="theme-color" content="#0c1240">
+<script type="module" src="model-viewer.min.js"></script>
+<style>
+  @font-face { font-family: "Great Vibes"; src: url("GreatVibes-Regular.ttf"); }
+  :root { --gold: #e6c879; --gold-d: #b8913f; --night: #0c1240; --ink: #f6f0dc; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 0%, #26307a 0%, var(--night) 60%, #060924 100%); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
+  #snih { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  main { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 20px 28px; text-align: center; }
+  h1 { padding: 0 40px; font-family: "Great Vibes", cursive; font-weight: normal; color: var(--gold); font-size: 3.1rem; margin: 6px 0 0; text-shadow: 0 0 18px rgba(230,200,121,.45); }
+  .podtitul { margin: 4px 0 10px; opacity: .85; font-size: 1.02rem; }
+  model-viewer { width: 100%; height: 46vh; min-height: 300px; background: transparent; --poster-color: transparent; --progress-bar-color: rgba(230,200,121,.6); --progress-bar-height: 2px; }
+  .volba { display: flex; gap: 10px; justify-content: center; margin: 8px 0 14px; }
+  .volba button { flex: 1; max-width: 200px; padding: 12px 8px; border-radius: 14px; border: 1.5px solid rgba(230,200,121,.45); background: rgba(255,255,255,.05); color: var(--ink); font-size: 1rem; }
+  .volba button.aktivni { background: rgba(230,200,121,.18); border-color: var(--gold); color: #fff; box-shadow: 0 0 14px rgba(230,200,121,.3); }
+  #ar-btn { display: block; width: 100%; padding: 18px; border: 0; border-radius: 18px; font-size: 1.25rem; font-weight: 600; color: #1a1d4a;
+    background: linear-gradient(180deg, #f6e2a4, var(--gold) 55%, var(--gold-d)); box-shadow: 0 6px 24px rgba(230,200,121,.35); animation: puls 2.4s ease-in-out infinite; }
+  @keyframes puls { 50% { box-shadow: 0 6px 36px rgba(230,200,121,.6); transform: scale(1.015); } }
+  .napoveda { margin-top: 14px; font-size: .95rem; opacity: .85; line-height: 1.45; }
+  .napoveda b { color: var(--gold); font-weight: 600; }
+  #bez-ar { display: none; margin-top: 14px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.07); font-size: .92rem; }
+  #hudba { position: fixed; right: 14px; top: calc(12px + env(safe-area-inset-top)); z-index: 2; width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid rgba(230,200,121,.5); background: rgba(12,18,64,.6); color: var(--gold); font-size: 1.2rem; }
+  .ukazka { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; text-align: center; font-size: .75rem; padding: 4px calc(6px + env(safe-area-inset-bottom)); background: rgba(0,0,0,.35); opacity: .7; }
+</style>
+</head>
+<body>
+<canvas id="snih"></canvas>
+<button id="hudba" aria-label="Hudba">♪</button>
+
+<main>
+  <h1>Psaní pro Ježíška</h1>
+  <p class="podtitul">Dopis už je na cestě. Chceš nahlédnout, co v něm stojí?</p>
+
+  <model-viewer id="mv" src="dopis.glb" ios-src="dopis-lednice.usdz" alt="Obálka s dopisem pro Ježíška"
+      ar ar-modes="webxr scene-viewer quick-look" ar-placement="wall" ar-scale="fixed"
+      camera-controls autoplay touch-action="pan-y" shadow-intensity="0.6" exposure="1.0"
+      camera-orbit="0deg 84deg 1.1m" camera-target="0m 0.18m 0.02m" field-of-view="28deg" min-camera-orbit="auto auto 0.5m" max-camera-orbit="auto auto 1.6m" interaction-prompt="none">
+    <button slot="ar-button" id="ar-btn">✨ Otevřít dopis u sebe</button>
+  </model-viewer>
+
+  <div class="volba" role="group" aria-label="Kam dopis položit">
+    <button id="na-lednici" class="aktivni">🧊 Na lednici</button>
+    <button id="na-stul">🍽️ Na stůl</button>
+  </div>
+
+  <p class="napoveda" id="napoveda">Klepni na tlačítko, <b>namiř telefon na lednici</b> a pomalu s ním pohybuj, dokud se obálka neobjeví.</p>
+  <div id="bez-ar">Tenhle telefon rozšířenou realitu neumí, ale dopis si můžeš prohlédnout tady nahoře – stačí ho otáčet prstem.</div>
+</main>
+<div class="ukazka">Ukázka · seznam dárků je zatím vymyšlený</div>
+
+<script>
+  const mv = document.getElementById('mv');
+  const btnL = document.getElementById('na-lednici'), btnS = document.getElementById('na-stul');
+  const napoveda = document.getElementById('napoveda');
+  function volba(lednice) {
+    btnL.classList.toggle('aktivni', lednice); btnS.classList.toggle('aktivni', !lednice);
+    mv.setAttribute('ar-placement', lednice ? 'wall' : 'floor');
+    mv.setAttribute('ios-src', lednice ? 'dopis-lednice.usdz' : 'dopis-stul.usdz');
+    napoveda.innerHTML = 'Klepni na tlačítko, <b>namiř telefon na ' + (lednice ? 'lednici' : 'stůl') + '</b> a pomalu s ním pohybuj, dokud se obálka neobjeví.';
+    hrajHudbu();
+  }
+  btnL.onclick = () => volba(true); btnS.onclick = () => volba(false);
+  mv.addEventListener('load', () => { if (!mv.canActivateAR) document.getElementById('bez-ar').style.display = 'block'; });
+  document.getElementById('ar-btn').addEventListener('click', () => hrajHudbu());
+
+  // ---------- hudba (ukázková zvonkohra; nahradí ji tvoje znělka) ----------
+  let ctx = null, hraje = false, casovac = null;
+  const N = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, C6: 1046.5 };
+  const melodie = [['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
+    ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2]];
+  function zvonek(f, t, d) {
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2.76;
+    const g2 = ctx.createGain(); g2.gain.value = 0.18;
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.8);
+    o.start(t); o2.start(t); o.stop(t + d + 0.9); o2.stop(t + d + 0.9);
+  }
+  function smycka() {
+    const beat = 0.26; let t = ctx.currentTime + 0.05;
+    for (const [n, d] of melodie) { zvonek(N[n], t, d * beat); t += d * beat; }
+    casovac = setTimeout(smycka, (t - ctx.currentTime + 1.5) * 1000);
+  }
+  function hrajHudbu() {
+    if (hraje) return;
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume(); hraje = true; document.getElementById('hudba').textContent = '♪'; smycka();
+  }
+  document.getElementById('hudba').onclick = () => {
+    if (hraje) { hraje = false; clearTimeout(casovac); ctx.suspend(); document.getElementById('hudba').textContent = '🔇'; }
+    else { if (ctx) ctx.resume(); hraje = true; document.getElementById('hudba').textContent = '♪'; smycka(); }
+  };
+
+  // ---------- sníh ----------
+  const c = document.getElementById('snih'), g = c.getContext('2d');
+  let vlocky = [];
+  function velikost() { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; }
+  velikost(); addEventListener('resize', velikost);
+  for (let i = 0; i < 90; i++) vlocky.push({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 2.2, v: 0.0006 + Math.random() * 0.0016, f: Math.random() * 6 });
+  (function snezi() {
+    g.clearRect(0, 0, c.width, c.height);
+    for (const v of vlocky) {
+      v.y += v.v; v.f += 0.01; if (v.y > 1.02) { v.y = -0.02; v.x = Math.random(); }
+      const x = (v.x + Math.sin(v.f) * 0.01) * c.width, y = v.y * c.height;
+      g.beginPath(); g.arc(x, y, v.r * devicePixelRatio, 0, 7); g.fillStyle = 'rgba(255,255,255,' + (0.35 + v.r / 5) + ')'; g.fill();
+    }
+    requestAnimationFrame(snezi);
+  })();
+</script>
+</body>
+</html>
