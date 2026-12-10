@@ -13,8 +13,8 @@
   html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 0%, #26307a 0%, var(--night) 60%, #060924 100%); color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
   #snih { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-  main { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 20px 28px; text-align: center; }
-  h1 { padding: 0 40px; font-family: "Great Vibes", cursive; font-weight: normal; color: var(--gold); font-size: 3.1rem; margin: 6px 0 0; text-shadow: 0 0 18px rgba(230,200,121,.45); }
+  main { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 20px 48px; text-align: center; }
+  h1 { padding: 0 40px; font-family: "Great Vibes", cursive; font-weight: normal; color: var(--gold); font-size: 2.6rem; margin: 6px 0 0; text-shadow: 0 0 18px rgba(230,200,121,.45); }
   .podtitul { margin: 4px 0 10px; opacity: .85; font-size: 1.02rem; }
   model-viewer { width: 100%; height: 46vh; min-height: 300px; background: transparent; --poster-color: transparent; --progress-bar-color: rgba(230,200,121,.6); --progress-bar-height: 2px; }
   .volba { display: flex; gap: 10px; justify-content: center; margin: 8px 0 14px; }
@@ -28,6 +28,18 @@
   #bez-ar { display: none; margin-top: 14px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.07); font-size: .92rem; }
   #hudba { position: fixed; right: 14px; top: calc(12px + env(safe-area-inset-top)); z-index: 2; width: 44px; height: 44px; border-radius: 50%;
     border: 1px solid rgba(230,200,121,.5); background: rgba(12,18,64,.6); color: var(--gold); font-size: 1.2rem; }
+  .cteni-btn { display: none; position: absolute; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5;
+    padding: 14px 26px; border-radius: 30px; border: 0; font-size: 1.1rem; font-weight: 600; color: #1a1d4a;
+    background: linear-gradient(180deg, #f6e2a4, var(--gold)); box-shadow: 0 4px 20px rgba(0,0,0,.4); }
+  .cteni-btn.vidim { display: block; }
+  .cteni-btn2 { margin-top: 12px; padding: 12px 20px; border-radius: 14px; border: 1.5px solid rgba(230,200,121,.45); background: transparent; color: var(--ink); font-size: 1rem; }
+  #cteni { display: none; position: fixed; inset: 0; z-index: 10; background: rgba(6,9,36,.92); overflow: auto; -webkit-overflow-scrolling: touch;
+    padding: calc(60px + env(safe-area-inset-top)) 12px 24px; touch-action: pan-x pan-y pinch-zoom; }
+  #cteni.otevreno { display: block; animation: rozbal .45s ease-out; }
+  @keyframes rozbal { from { opacity: 0; transform: scale(.85) translateY(30px); } }
+  #cteni img { display: block; width: 100%; max-width: 640px; margin: 0 auto; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  #cteni-zavrit { position: fixed; right: 14px; top: calc(12px + env(safe-area-inset-top)); width: 46px; height: 46px; border-radius: 50%; border: 0;
+    background: var(--gold); color: #1a1d4a; font-size: 1.3rem; font-weight: 700; z-index: 11; }
   .ukazka { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; text-align: center; font-size: .75rem; padding: 4px calc(6px + env(safe-area-inset-bottom)); background: rgba(0,0,0,.35); opacity: .7; }
 </style>
 </head>
@@ -40,11 +52,17 @@
   <p class="podtitul">Dopis už je na cestě. Chceš nahlédnout, co v něm stojí?</p>
 
   <model-viewer id="mv" src="dopis.glb" ios-src="dopis-lednice.usdz" alt="Obálka s dopisem pro Ježíška"
-      ar ar-modes="webxr scene-viewer quick-look" ar-placement="wall" ar-scale="fixed"
+      ar ar-modes="webxr scene-viewer quick-look" ar-placement="wall" ar-scale="auto"
       camera-controls autoplay touch-action="pan-y" shadow-intensity="0.6" exposure="1.0"
       camera-orbit="0deg 84deg 1.1m" camera-target="0m 0.18m 0.02m" field-of-view="28deg" min-camera-orbit="auto auto 0.5m" max-camera-orbit="auto auto 1.6m" interaction-prompt="none">
     <button slot="ar-button" id="ar-btn">✨ Otevřít dopis u sebe</button>
+    <button id="cteni-ar" class="cteni-btn">📜 Přečíst dopis</button>
+    <div id="cteni" role="dialog" aria-label="Dopis">
+      <button id="cteni-zavrit" aria-label="Zavřít">✕</button>
+      <img src="dopis.jpg" alt="Dopis pro Ježíška se seznamem dárků">
+    </div>
   </model-viewer>
+  <button id="cteni-stranka" class="cteni-btn2">📜 Přečíst dopis bez AR</button>
 
   <div class="volba" role="group" aria-label="Kam dopis položit">
     <button id="na-lednici" class="aktivni">🧊 Na lednici</button>
@@ -70,6 +88,21 @@
   btnL.onclick = () => volba(true); btnS.onclick = () => volba(false);
   mv.addEventListener('load', () => { if (!mv.canActivateAR) document.getElementById('bez-ar').style.display = 'block'; });
   document.getElementById('ar-btn').addEventListener('click', () => hrajHudbu());
+
+  // ---------- čtení dopisu ----------
+  const cteni = document.getElementById('cteni'), cteniAR = document.getElementById('cteni-ar');
+  const otevri = (vAR) => { (vAR === true ? mv : document.body).appendChild(cteni); cteni.classList.add('otevreno'); }, zavri = () => cteni.classList.remove('otevreno');
+  cteniAR.onclick = () => otevri(true); document.getElementById('cteni-stranka').onclick = () => otevri(false); document.getElementById('cteni-zavrit').onclick = zavri;
+  // ťuknutí na tlačítka v AR nemá posouvat obálku
+  for (const el of [cteniAR, cteni]) el.addEventListener('beforexrselect', e => e.preventDefault());
+  let tCteni = null;
+  mv.addEventListener('ar-status', e => {
+    clearTimeout(tCteni);
+    if (e.detail.status === 'object-placed') { mv.currentTime = 0; mv.play(); }
+    if (e.detail.status === 'session-started' || e.detail.status === 'object-placed') {
+      tCteni = setTimeout(() => cteniAR.classList.add('vidim'), e.detail.status === 'object-placed' ? 5200 : 7000);
+    } else if (e.detail.status === 'not-presenting') { cteniAR.classList.remove('vidim'); zavri(); }
+  });
 
   // ---------- hudba (ukázková zvonkohra; nahradí ji tvoje znělka) ----------
   let ctx = null, hraje = false, casovac = null;
