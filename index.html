@@ -7,14 +7,14 @@
 <meta name="theme-color" content="#0c1240">
 <script type="module" src="model-viewer.min.js"></script>
 <style>
-  @font-face { font-family: "Great Vibes"; src: url("GreatVibes-Regular.ttf"); }
+  @font-face { font-family: "Caveat"; src: url("Caveat.ttf"); font-weight: 400 700; }
   :root { --gold: #e6c879; --gold-d: #b8913f; --night: #0c1240; --ink: #f6f0dc; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 0%, #26307a 0%, var(--night) 60%, #060924 100%); color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
   #snih { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
   main { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 20px 48px; text-align: center; }
-  h1 { padding: 0 40px; font-family: "Great Vibes", cursive; font-weight: normal; color: var(--gold); font-size: 2.6rem; margin: 6px 0 0; text-shadow: 0 0 18px rgba(230,200,121,.45); }
+  h1 { padding: 0 40px; font-family: "Caveat", cursive; font-weight: 700; color: var(--gold); font-size: 2.9rem; margin: 6px 0 0; text-shadow: 0 0 18px rgba(230,200,121,.45); }
   .podtitul { margin: 4px 0 10px; opacity: .85; font-size: 1.02rem; }
   .kroky { list-style: none; padding: 0; margin: 18px 0 18px; text-align: left; }
   .kroky li { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 1.02rem; line-height: 1.35; }
@@ -120,33 +120,20 @@
     } else if (e.detail.status === 'not-presenting') { cteniAR.classList.remove('vidim'); zavri(); }
   });
 
-  // ---------- hudba (ukázková zvonkohra; nahradí ji tvoje znělka) ----------
-  let ctx = null, hraje = false, casovac = null;
-  const N = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, C6: 1046.5 };
-  const melodie = [['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
-    ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2]];
-  function zvonek(f, t, d) {
-    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sine'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2.76;
-    const g2 = ctx.createGain(); g2.gain.value = 0.18;
-    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(ctx.destination);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.8);
-    o.start(t); o2.start(t); o.stop(t + d + 0.9); o2.stop(t + d + 0.9);
-  }
-  function smycka() {
-    const beat = 0.26; let t = ctx.currentTime + 0.05;
-    for (const [n, d] of melodie) { zvonek(N[n], t, d * beat); t += d * beat; }
-    casovac = setTimeout(smycka, (t - ctx.currentTime + 1.5) * 1000);
-  }
+  // ---------- hudba ----------
+  const hudba = new Audio('hudba.mp3'); hudba.loop = true; hudba.preload = 'auto'; hudba.volume = 0.8;
+  const tlHudba = document.getElementById('hudba');
+  let hraje = false, ztlumeno = false;
   function hrajHudbu() {
-    if (hraje) return;
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    ctx.resume(); hraje = true; document.getElementById('hudba').textContent = '♪'; smycka();
+    if (hraje || ztlumeno) return;
+    hudba.play().then(() => { hraje = true; tlHudba.textContent = '♪'; }).catch(() => {});
   }
-  document.getElementById('hudba').onclick = () => {
-    if (hraje) { hraje = false; clearTimeout(casovac); ctx.suspend(); document.getElementById('hudba').textContent = '🔇'; }
-    else { if (ctx) ctx.resume(); hraje = true; document.getElementById('hudba').textContent = '♪'; smycka(); }
+  tlHudba.onclick = () => {
+    if (hraje) { hudba.pause(); hraje = false; ztlumeno = true; tlHudba.textContent = '🔇'; }
+    else { ztlumeno = false; hrajHudbu(); }
   };
+  // hudba naskočí při prvním ťuknutí kamkoli na stránku
+  document.addEventListener('pointerdown', hrajHudbu, { once: true });
 
   // ---------- sníh ----------
   const c = document.getElementById('snih'), g = c.getContext('2d');
